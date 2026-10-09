@@ -3,7 +3,6 @@ import {
     useCallback,
     useContext,
     useEffect,
-    useLayoutEffect,
     useMemo,
     useState,
     type CSSProperties,
@@ -12,7 +11,6 @@ import {
 import { apiGet } from './utils';
 import { getToken } from '../features/auth/auth';
 import {
-    applyDocumentBrandVars,
     clearOrgBrandCache,
     DEFAULT_BRAND_PRIMARY,
     DEFAULT_BRAND_SECONDARY,
@@ -105,17 +103,6 @@ export function OrgBrandProvider({ children }: { children: ReactNode }) {
         void refresh();
     }, [refresh]);
 
-    useLayoutEffect(() => {
-        applyDocumentBrandVars(brandPrimary, brandSecondary);
-        return () => {
-            const root = document.documentElement;
-            root.style.removeProperty('--brand-primary');
-            root.style.removeProperty('--brand-secondary');
-            root.style.removeProperty('--color-orange');
-            root.style.removeProperty('--color-orange-dark');
-        };
-    }, [brandPrimary, brandSecondary]);
-
     const value = useMemo<OrgBrandState>(
         () => ({
             logoUrl,
@@ -148,10 +135,4 @@ export function useOrgBrand() {
         } satisfies OrgBrandState;
     }
     return ctx;
-}
-
-const bootBrand = readOrgBrandCache(getToken());
-if (bootBrand) {
-    applyDocumentBrandVars(bootBrand.brandPrimary, bootBrand.brandSecondary);
-    if (bootBrand.logoUrl) preloadBrandLogo(bootBrand.logoUrl);
 }
