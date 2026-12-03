@@ -130,7 +130,7 @@ router.get('/full-audit-requests', requireAdmin, async (req: Request, res: Respo
         const status = String(req.query.status || '').trim().toLowerCase();
         const params: any[] = [];
         // Deleted requests are soft-deleted (kept so the lead_tasks auto-sync above won't re-create them).
-        let where = `WHERE r.status <> 'deleted'`;
+        let where = `WHERE r.deleted_at IS NULL`;
         if (status && status !== 'all') {
             params.push(status);
             where += ` AND r.status = $${params.length}`;
@@ -180,7 +180,7 @@ router.delete('/full-audit-requests/:id', requireAdmin, async (req: Request, res
         const id = String(req.params.id || '').trim();
         if (!id) return res.status(400).json({ error: 'Missing request id' });
         const { rowCount } = await query(
-            `UPDATE full_audit_requests SET status = 'deleted' WHERE id = $1`,
+            `UPDATE full_audit_requests SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`,
             [id]
         );
         if (!rowCount) return res.status(404).json({ error: 'Request not found' });

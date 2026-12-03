@@ -186,6 +186,7 @@ export async function ensureCrmTables() {
                 completed_at TIMESTAMPTZ,
                 notes TEXT NOT NULL DEFAULT ''
             );
+            ALTER TABLE full_audit_requests ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
             CREATE INDEX IF NOT EXISTS idx_full_audit_requests_status
                 ON full_audit_requests(status, requested_at DESC);
             CREATE INDEX IF NOT EXISTS idx_full_audit_requests_lead

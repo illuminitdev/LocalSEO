@@ -69,4 +69,4 @@ The Past checks box shows the latest 5 runs. Each row has a delete (trash) icon:
 
 ## Credits
 
-Each new answer costs 1 credit (up to 20 for a full run: 5 questions x ChatGPT, Claude, Perplexity and Google). Answers reused from the last 24 hours are free, and failed answers are refunded. LLM Tracking charges 1 credit per new platform answer the same way. See [usage-credits.md](usage-credits.md).
+Each new answer costs 1 credit (up to 20 for a full run: 5 questions x ChatGPT, Claude, Perplexity and Google). Each question is asked once per billing month; after that the saved answer is shown again for free. Failed answers are refunded. LLM Tracking charges 1 credit per new platform answer the same way. See [usage-credits.md](usage-credits.md).

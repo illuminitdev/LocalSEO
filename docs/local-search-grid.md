@@ -45,7 +45,7 @@ Scans always run from one of the org's **saved locations** (up to 1 / 3 / 10 by 
 | Method | Endpoint | Purpose |
 |--------|----------|---------|
 | `GET` | `/api/rank/state?locationId=` | Saved locations, scanned keywords and latest scan per keyword for that location |
-| `POST` | `/api/rank/scan-start` | Checks the 24h cooldown for keyword + location, takes the credits, returns a `scanId` |
+| `POST` | `/api/rank/scan-start` | Claims the keyword + address for this billing month (409 `already_scanned` with the saved run if it is taken), checks the monthly grid scan limit (429 `grid_limit`), takes the credits, returns a `scanId` |
 | `POST` | `/api/rank/scan-row` | One grid point (DataForSEO `serp/google/maps/live/advanced`); needs `scanId` and `locationId` |
 | `POST` | `/api/rank/scan-finish` | Saves the scan (avg rank, top-3 %, competitor share, health) and refunds failed points once |
 | `POST` | `/api/ai/rank-insights` | Insights + opportunities (Gemini wording, computed facts), cached per location |

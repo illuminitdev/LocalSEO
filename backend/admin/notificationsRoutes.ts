@@ -187,6 +187,7 @@ router.get('/notifications', requireAdmin, async (req: Request, res: Response) =
                  FROM full_audit_requests
                  WHERE requested_at >= $1::timestamptz
                    AND status IN ('pending', 'in_progress')
+                   AND deleted_at IS NULL
                  ORDER BY requested_at DESC
                  LIMIT 30`,
                 [since]

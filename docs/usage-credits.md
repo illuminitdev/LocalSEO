@@ -13,10 +13,10 @@ Defined once in `backend/lib/planCatalog.ts` (`CREDIT_COSTS`), mirrored in `clie
 | Action | Credits | Notes |
 |--------|---------|-------|
 | Rank Tracker scan (hidden 3x3 grid) | 9 | Charged at `scan-start`; cells that fail to load are refunded once at `scan-finish` |
-| Visibility Tracker check | 1 per keyword | Keywords checked in the last 24h are skipped and not charged; failed checks are refunded |
+| Visibility Tracker check | 1 per keyword | Each keyword is checked once per billing month; keywords already checked this month are skipped and not charged; failed checks are refunded |
 | Typed keyword suggestions (`?q=`) | 1 per new search | Same search is free for 7 days; the starting suggestion list is cached for 7 days |
 | AI Insights refresh | 6 | Charged at `/plan`; refunded if `/finish` fails |
-| LLM Visibility | 1 per new answer (up to 20) | 5 questions x (ChatGPT, Claude, Perplexity, Google). Answers reused from the last 24h are free |
+| LLM Visibility | 1 per new answer (up to 20) | 5 questions x (ChatGPT, Claude, Perplexity, Google). Each question is asked once per billing month; saved answers are shown again for free |
 | LLM Tracking check | 1 per new platform answer | Cached answers are free |
 | Citations scan | 4 | Charged when a new scan starts; the polling calls are free |
 | Google review sync | 1 | The first-visit automatic sync stays quiet if credits run out |
@@ -37,9 +37,17 @@ The pool follows the **subscription billing period** (`currentPeriodStart` / `cu
 
 **Cost safety rule:** a fully used pool should cost at most about 20% of the plan price. After the first week of `[dfs-cost]` log lines (see below), if an action averages more than about $0.02 per credit, raise that action's credit cost instead of lowering the pool.
 
-## Cooldown
+## Monthly limits and cooldown
 
-The same keyword at the same location can only be scanned or checked once every 24 hours (`SCAN_COOLDOWN_HOURS`). The API answers **429** with `code: "cooldown"` and `nextAvailableAt`. The AI Insights refresh also waits 24 hours.
+Limits follow the billing period (the same period as the credit pool):
+
+- **Rank Tracker grid scan:** each keyword at each address once per billing month. The slot is claimed before any DataForSEO call, so a double click or a second tab cannot run it twice. A repeat answers **409** `already_scanned` with the saved run. Grid scans per month are capped per plan (`GRID_SCAN_LIMITS`: 5 / 10 / 10); over the cap answers **429** `grid_limit`.
+- **Visibility Tracker check:** each keyword at each location once per billing month. If every chosen keyword was already checked, the API answers **409** `already_checked` with `skipped` and `nextAvailableAt`.
+- **Adding keywords, prompts and locations:** counted per billing month, so removing one does not free its slot until the period resets (`keyword_limit`, `prompt_limit`, `location_limit`).
+- **LLM Visibility and LLM Tracking answers:** asked once per billing month, then shown from the saved copy for free.
+- **AI Insights refresh:** once a week (`INSIGHTS_COOLDOWN_HOURS` = 7 days). This is the only route that still answers **429** `cooldown` with `nextAvailableAt`.
+
+`SCAN_COOLDOWN_HOURS` (24) is still exported and returned as `cooldownHours` by `/api/rank/state`, but no route enforces it any more.
 
 ## Backend
 
@@ -55,7 +63,7 @@ The same keyword at the same location can only be scanned or checked once every 
 |--------|----------|---------|
 | `GET` | `/api/credits` | `{ allowance, used, remaining, periodEnd, costs, breakdown }` for the usage bar |
 
-Errors: **402** `insufficient_credits` (`cost`, `remaining`, `periodEnd`), **429** `cooldown` (`nextAvailableAt`).
+Errors: **402** `insufficient_credits` (`cost`, `remaining`, `periodEnd`), **429** `cooldown` (`nextAvailableAt`, AI Insights only), **409** `already_scanned` / `already_checked` (monthly limit reached), **429** `grid_limit`.
 
 Multi-step runs are protected so one payment cannot be reused: a rank scan returns a `scanId` that every `scan-row` call must carry (`hasRecentCharge`, and `registerCall` caps the number of cell requests); AI Insights `pack` / `trends` only run inside the 15-minute window opened by `/plan`.
 

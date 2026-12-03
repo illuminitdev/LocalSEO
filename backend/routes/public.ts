@@ -994,6 +994,7 @@ function createPublicRouter({ stripeClient }: { stripeClient: any }) {
                  WHERE (lead_id = $1 OR observation_email_token = $2)
                    AND source = 'email_cta'
                    AND status IN ('pending', 'in_progress')
+                   AND deleted_at IS NULL
                  ORDER BY requested_at DESC LIMIT 1`,
                 [leadId, token]
             ).catch(() => ({ rows: [] as any[] }))
@@ -1065,7 +1066,8 @@ function createPublicRouter({ stripeClient }: { stripeClient: any }) {
                              notes = 'Customer requested Full Growth Audit from observation email CTA.',
                              requested_at = NOW()
                          WHERE (lead_id = $2 OR (NULLIF($3, '') IS NOT NULL AND LOWER(TRIM(business_name)) = LOWER(TRIM($3))))
-                           AND status IN ('pending', 'in_progress')`,
+                           AND status IN ('pending', 'in_progress')
+                           AND deleted_at IS NULL`,
                         [token, leadId, businessName]
                     ).catch(() => ({ rowCount: 0 }));
 
